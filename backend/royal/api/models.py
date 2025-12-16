@@ -1,4 +1,3 @@
-from typing import Tuple
 import uuid
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
@@ -7,6 +6,8 @@ import stripe
 from django.conf import settings
 from stripe.api_resources import subscription
 from django.utils import timezone
+from django.contrib.auth.models import AbstractUser
+
 
 class UserManager(BaseUserManager):
   
@@ -38,12 +39,16 @@ class UserManager(BaseUserManager):
         user.save()
         return user
     
-class User(AbstractBaseUser):
+class User(AbstractUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)    
     email = models.EmailField(verbose_name='email address', unique=True, max_length=255)
+    first_name = models.CharField(max_length=255, blank=True, null=True, default="")
     username = models.CharField(max_length=255, blank=True, null=True, default="")
+    last_name = models.CharField(max_length=255, blank=True, null=True, default="")
+    is_staff = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
     USERNAME_FIELD = 'email'
-    REQUIRED_FIELD = []
+    REQUIRED_FIELDS = []
     is_superuser = models.BooleanField(default=False)
     objects = UserManager()
     def __str__(self):
@@ -51,6 +56,7 @@ class User(AbstractBaseUser):
 
     class Meta:
         db_table = "User"
+
 
 class Product(models.Model):
     id = models.AutoField(primary_key=True)
@@ -68,6 +74,7 @@ class Product(models.Model):
     package = models.CharField(max_length=60, blank=True, default="", null=True)
     sold_count = models.IntegerField(default=0)
 
+
 class Coupon(models.Model):
     id = models.AutoField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="seller", default="")
@@ -79,6 +86,7 @@ class Sold(models.Model):
     id = models.AutoField(primary_key=True)
     product_id = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="sold_product", default="")
     coupon_id = models.ForeignKey(Coupon, on_delete=models.CASCADE, null=True, blank=True, related_name="coupon_id", default="")
+
 
 class PageSetting(models.Model):
     id = models.AutoField(primary_key=True)

@@ -1,7 +1,7 @@
 'use client'
 // import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import {loadStripe} from "@stripe/stripe-js/pure";
+import { loadStripe } from "@stripe/stripe-js";
 const stripePromise = loadStripe('pk_test_51PvaMkKQfMI1g1n87ugCQsYOo89kYseL4FdkLHSaajuNu1nCrcSJJE0nWoxEDkbQp3wo8m8meUn0NlIfbhUv07YG00Lp2SEk4U');
 import Footer from '../../components/Footer';
 import Header from '../../components/Header';
@@ -30,12 +30,38 @@ function Order({}) {
     const [email, setEmail] = useState("");
     // const [option, setOption] = useState({})
     const [price, setPrice] = useState(0);
+    const [errors, setErrors] = useState({});
+
+  const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  const validatePhone = (phone) => /^[0-9]{8,15}$/.test(phone);
+
+  const validateStep1 = () => {
+    const newErrors = {};
+
+    if (!name.trim()) newErrors.name = "Name is required";
+    if (!address1.trim()) newErrors.address1 = "Shipping address is required";
+    if (!address.trim()) newErrors.address = "Address is required";
+
+    if (!phone.trim()) {
+      newErrors.phone = "Phone number is required";
+    } else if (!validatePhone(phone)) {
+      newErrors.phone = "Please enter a valid phone number";
+    }
+
+    if (!email.trim()) {
+      newErrors.email = "Email address is required";
+    } else if (!validateEmail(email)) {
+      newErrors.email = "Please enter a valid email address";
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
     const handleClick = async () =>{
         if(tab==1){
 
-            if(name=="" || email==""){
-                return
-            }
+            if (!validateStep1()) return;
             // else{
             //     localStorage.setItem("customerData", JSON.stringify({
             //         count:count,
@@ -212,30 +238,35 @@ function Order({}) {
                                     <div className="label">お名前</div>
                                     <div className="input">
                                         <input value={name} onChange={(e)=>setName(e.target.value)} type="text" name="name" placeholder="Yamaha Taro"/>
+                                        {errors.name && ( <p className="text-red-500">{errors.name}</p>)}
                                     </div>
                                 </div>
                                 <div className="form-input">
                                     <div className="label">発送先の住所</div>
                                     <div className="input">
                                         <input value={address1} onChange={(e)=>setAddress1(e.target.value)} type="text" name="order-address" placeholder="住所"/>
+                                        {errors.address1 && ( <p className="text-red-500">{errors.address1}</p>)}
                                     </div>
                                 </div>
                                 <div className="form-input">
                                     <div className="label">住所</div>
                                     <div className="input">
                                         <input value={address} onChange={(e)=>setAddress(e.target.value)} type="text" name="address" placeholder="住所"/>
+                                        {errors.address && ( <p className="text-red-500">{errors.address}</p>)}
                                     </div>
                                 </div>
                                 <div className="form-input">
                                     <div className="label">電話番号</div>
                                     <div className="input">
-                                        <input value={phone} onChange={(e)=>setPhone(e.target.value)} type="text" name="phone" placeholder="xxxxxxxxx"/>
+                                        <input value={phone} onChange={(e)=>setPhone(e.target.value)} type="number" name="phone" placeholder="xxxxxxxxx"/>
+                                        {errors.phone && ( <p className="text-red-500">{errors.phone}</p>)}
                                     </div>
                                 </div>
                                 <div className="form-input">
                                     <div className="label">メールアドレス</div>
                                     <div className="input">
                                         <input value={email} onChange={(e)=>setEmail(e.target.value)} type="text" name="email" placeholder="xxx@xxx.com"/>
+                                        {errors.email && ( <p className="text-red-500">{errors.email}</p>)}
                                     </div>
                                 </div>
                             </div>}

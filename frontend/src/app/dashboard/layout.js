@@ -8,9 +8,11 @@ import PageSetting from "@/components/PageSetting";
 import Home from "@/components/Home";
 import Link from "next/link";
 
-const baseurl = process.env.NEXT_PUBLIC_API_BASE_URL;
+import Spinner from "@/components/Spinner";
+import ErrorState from "@/components/ErrorState";
+import EmptyState from "@/components/EmptyState";
 
-console.log(hi);
+const baseurl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export default function Layout({ children }) {
   const pathname = usePathname();
@@ -27,6 +29,9 @@ export default function Layout({ children }) {
 
   const router = useRouter();
 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
   const [userid, setUserID] = useState("");
   const [username, setUserName] = useState("");
   const [products, setProducts] = useState([]);
@@ -39,46 +44,52 @@ export default function Layout({ children }) {
   }, []);
 
   const getData = () => {
-    var userData = JSON.parse(localStorage.getItem("userData")) || null;
-    var token = userData?.token;
-    let config = {
-      method: "get",
-      url: `${baseurl}/api/get-user-data`,
-      headers: {
-        Authorization: "Bearer " + token,
-      },
-    };
-    axios(config)
-      .then((response) => {
-        setUserName(response.data.name);
-        setUserID(response.data.id);
-        setProducts(response.data.products);
-        setCoupons([]);
-        setCoupons(response.data.coupons);
+    try {
+      setLoading(true);
+      setError(false);
 
-        if (response.data.products.length > 0) {
-          let productslist = response.data.products;
-          let sellcount_tmp = 0;
-          let profit_tmp = 0;
+      var userData = JSON.parse(localStorage.getItem("userData")) || null;
+      var token = userData?.token;
+      let config = {
+        method: "get",
+        url: `${baseurl}/api/get-user-data`,
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+      };
+      axios(config)
+        .then((response) => {
+          setUserName(response.data.name);
+          setUserID(response.data.id);
+          setProducts(response.data.products || []);
+          setCoupons(response.data.coupons || []);
 
-          productslist.forEach((p) => {
-            sellcount_tmp += p.sold_count;
-            profit_tmp += p.sold_count * (p.price_sell - p.price_origin);
-          });
-          setProfit(profit_tmp);
-          setSellCount(sellcount_tmp);
-        }
-      })
-      .catch((err) => {
-        // setError(true);
-        // setErrorMsg("ユーザーが見つかりません。");
-        if (err.response.status == 401) {
-          localStorage.clear();
-          window.location.assign("/login");
-        }
-      });
+          if (response.data.products?.length > 0) {
+            let productslist = response.data.products;
+            let sellcount_tmp = 0;
+            let profit_tmp = 0;
+            productslist.forEach((p) => {
+              sellcount_tmp += p.sold_count;
+              profit_tmp += p.sold_count * (p.price_sell - p.price_origin);
+            });
+            setProfit(profit_tmp);
+            setSellCount(sellcount_tmp);
+          }
+        })
+        .catch((err) => {
+          setError(true);
+          // setErrorMsg("ユーザーが見つかりません。");
+          if (err.response?.status === 401) {
+            localStorage.clear();
+            window.location.assign("/login");
+          }
+        })
+        .finally(() => setLoading(false));
+    } catch (err) {
+      setError(true);
+      setLoading(false);
+    }
   };
-
   const handleLogout = () => {
     localStorage.clear();
     window.location.assign("/login");
@@ -139,7 +150,16 @@ export default function Layout({ children }) {
             ログアウト ▼
           </div>
         </div>
-        {pathname.includes("/product-stting") ? (
+        {loading ? (
+          <Spinner />
+        ) : error ? (
+          <ErrorState />
+        ) : !products || products.length === 0 ? (
+          <EmptyState
+            title="No products found"
+            description="You haven’t added any products yet."
+          />
+        ) : pathname.includes("/product-stting") ? (
           <ProductSetting products={products} />
         ) : pathname.includes("/product-stting") ? (
           <ProductSetting products={products} />

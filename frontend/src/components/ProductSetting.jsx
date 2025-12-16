@@ -5,19 +5,43 @@ import axios from "axios";
 const baseurl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 function ProductSetting(props) {
-  const [products, setProducts] = useState(props.products);
+  const [products, setProducts] = useState(
+    props.products.map((p) => ({ ...p, errors: {} }))
+  );
+
   useEffect(() => {
-    setProducts(props.products);
+    setProducts(props.products.map((p) => ({ ...p, errors: {} })));
   }, [props]);
 
-  const handleUpdate = (key, price_id) => {
+  const handleUpdate = (key, id) => {
+    const inputEl = document.getElementById(`${key}-${id}`);
+    const value = inputEl.value;
+
+    // Validation
+    let error = "";
+    if (!value || value.trim() === "") error = "Please enter a value.";
+    if (!isNaN(value) && Number(value) < 0)
+      error = "Negative values are not allowed.";
+
+    if (error) {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === id ? { ...p, errors: { ...p.errors, [key]: error } } : p
+        )
+      );
+      return;
+    } else {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === id ? { ...p, errors: { ...p.errors, [key]: "" } } : p
+        )
+      );
+    }
+
+    // Submit update
     var userData = JSON.parse(localStorage.getItem("userData")) || null;
     var token = userData.token;
-    let updatedata = document.getElementById(`${key}-${price_id}`).value;
-    let data = JSON.stringify({
-      price_id: price_id,
-      updatedata: updatedata,
-    });
+    let data = JSON.stringify({ price_id: id, updatedata: value });
     let config = {
       method: "post",
       url: `${baseurl}/api/update-${key}`,
@@ -27,9 +51,7 @@ function ProductSetting(props) {
       },
       data: data,
     };
-    axios(config)
-      .then(async (response) => {})
-      .catch((err) => {});
+    axios(config).catch((err) => {});
   };
 
   const handleClickImage = (key, id) => {
@@ -39,51 +61,92 @@ function ProductSetting(props) {
 
   const handleChangeImage = (key, id) => {
     let fileInput = document.getElementById(`${key}-${id}`);
-    var files = fileInput.files;
-    if (files) {
-      let src = URL.createObjectURL(files[0]);
-      let tem = products.map((item) => {
-        if (item.id == id) {
-          return { ...item, [key]: src };
-        } else {
-          return item;
-        }
-      });
-      setProducts(tem);
+    const files = fileInput.files;
+
+    let error = "";
+    if (!files || files.length === 0) {
+      error = "Please select an image."; 
+    } else if (!files[0].type.startsWith("image/")) {
+      error = "Please select a valid image file."; 
+    }
+
+    if (error) {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === id ? { ...p, errors: { ...p.errors, [key]: error } } : p
+        )
+      );
+      return;
+    } else {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                errors: { ...p.errors, [key]: "" },
+                [key]: URL.createObjectURL(files[0]),
+              }
+            : p
+        )
+      );
     }
   };
+
   const handleUpload = (key, id) => {
-    let fileInput = document.getElementById(`${key}-${id}`);
-    var files = fileInput.files;
-    if (files) {
-      const fd = new FormData();
-      fd.append("img", files[0]);
-      fd.append("key", key);
-      fd.append("price_id", id);
-      var userData = JSON.parse(localStorage.getItem("userData")) || null;
-      var token = userData.token;
-      let config = {
-        method: "post",
-        url: `${baseurl}/api/update-image`,
-        headers: {
-          "Content-Type": "multipart/form-data",
-          Authorization: "Bearer " + token,
-        },
-        data: fd,
-      };
-      axios(config)
-        .then((response) => {})
-        .catch((error) => {
-          if (error.response) {
-            if (error.response.status === 403) {
-            }
-            if (error.response.status === 401) {
-              localStorage.removeItem("userData");
-              window.location.assign("/");
-            }
-          }
-        });
+    const fileInput = document.getElementById(`${key}-${id}`);
+    const files = fileInput.files;
+
+    // Check if file exists before uploading
+    if (!files || files.length === 0) {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                errors: {
+                  ...p.errors,
+                  [key]: "Please select an image to upload.",
+                },
+              }
+            : p
+        )
+      );
+      return;
     }
+
+    const fd = new FormData();
+    fd.append("img", files[0]);
+    fd.append("key", key);
+    fd.append("price_id", id);
+
+    var userData = JSON.parse(localStorage.getItem("userData")) || null;
+    var token = userData.token;
+
+    let config = {
+      method: "post",
+      url: `${baseurl}/api/update-image`,
+      headers: {
+        "Content-Type": "multipart/form-data",
+        Authorization: "Bearer " + token,
+      },
+      data: fd,
+    };
+
+    axios(config)
+      .then(() => {
+        // Clear image error after successful upload
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.id === id ? { ...p, errors: { ...p.errors, [key]: "" } } : p
+          )
+        );
+      })
+      .catch((error) => {
+        if (error.response?.status === 401) {
+          localStorage.removeItem("userData");
+          window.location.assign("/");
+        }
+      });
   };
 
   return (
@@ -103,13 +166,15 @@ function ProductSetting(props) {
               />
               <a
                 className="product-card-change"
-                onClick={() => {
-                  handleUpdate("title", item.id);
-                }}
+                onClick={() => handleUpdate("title", item.id)}
               >
                 タイトルを変更
               </a>
+              {item.errors.title && (
+                <p className="error-text">{item.errors.title}</p>
+              )}
             </div>
+
             <div className="product-card-title">
               <input
                 type="text"
@@ -119,117 +184,61 @@ function ProductSetting(props) {
               />
               <a
                 className="product-card-change"
-                onClick={() => {
-                  handleUpdate("subtitle", item.id);
-                }}
+                onClick={() => handleUpdate("subtitle", item.id)}
               >
                 サブタイトルを変更
               </a>
+              {item.errors.subtitle && (
+                <p className="error-text">{item.errors.subtitle}</p>
+              )}
             </div>
+
             <div className="product-card-images">
-              <div className="product-card-images-item">
-                <div
-                  className="product-card-images-item-thumb"
-                  onClick={() => handleClickImage("image", item.id)}
-                >
-                  <img src={item.image} alt="" />
+              {["image", "image1", "image2", "image3"].map((imgKey, idx) => (
+                <div className="product-card-images-item" key={idx}>
+                  <div
+                    className="product-card-images-item-thumb"
+                    onClick={() => handleClickImage(imgKey, item.id)}
+                  >
+                    <img src={item[imgKey]} alt="" />
+                  </div>
+                  <input
+                    type="file"
+                    id={`${imgKey}-${item.id}`}
+                    accept="image/*"
+                    hidden
+                    onChange={() => handleChangeImage(imgKey, item.id)}
+                  />
+                  <div className="product-card-images-item-title">
+                    {["メイン画像", "サブ画像2", "サブ画像3", "サブ画像4"][idx]}
+                  </div>
+                  <a
+                    className="product-card-change"
+                    onClick={() => handleUpload(imgKey, item.id)}
+                  >
+                    写真をアップロード
+                  </a>
+                  {item.errors[imgKey] && (
+                    <p className="error-text">{item.errors[imgKey]}</p>
+                  )}
                 </div>
-                <input
-                  type="file"
-                  id={`image-${item.id}`}
-                  accept="image/*"
-                  hidden
-                  onChange={() => handleChangeImage("image", item.id)}
-                />
-                <div className="product-card-images-item-title">メイン画像</div>
-                <a
-                  onClick={() => handleUpload("image", item.id)}
-                  className="product-card-change"
-                >
-                  写真をアップロード
-                </a>
-              </div>
-              <div className="product-card-images-item">
-                <div
-                  className="product-card-images-item-thumb"
-                  onClick={() => handleClickImage("image1", item.id)}
-                >
-                  <img src={item.image1} alt="" />
-                </div>
-                <input
-                  type="file"
-                  id={`image1-${item.id}`}
-                  accept="image/*"
-                  hidden
-                  onChange={() => handleChangeImage("image1", item.id)}
-                />
-                <div className="product-card-images-item-title">サブ画像2</div>
-                <a
-                  onClick={() => handleUpload("image1", item.id)}
-                  className="product-card-change"
-                >
-                  写真をアップロード
-                </a>
-              </div>
-              <div className="product-card-images-item">
-                <div
-                  className="product-card-images-item-thumb"
-                  onClick={() => handleClickImage("image2", item.id)}
-                >
-                  <img src={item.image2} alt="" />
-                </div>
-                <input
-                  type="file"
-                  id={`image2-${item.id}`}
-                  accept="image/*"
-                  hidden
-                  onChange={() => handleChangeImage("image2", item.id)}
-                />
-                <div className="product-card-images-item-title">サブ画像3</div>
-                <a
-                  onClick={() => handleUpload("image2", item.id)}
-                  className="product-card-change"
-                >
-                  写真をアップロード
-                </a>
-              </div>
-              <div
-                className="product-card-images-item"
-                onClick={() => handleClickImage("image3", item.id)}
-              >
-                <div className="product-card-images-item-thumb">
-                  <img src={item.image3} alt="" />
-                </div>
-                <input
-                  type="file"
-                  id={`image3-${item.id}`}
-                  accept="image/*"
-                  hidden
-                  onChange={() => handleChangeImage("image3", item.id)}
-                />
-                <div className="product-card-images-item-title">サブ画像4</div>
-                <a
-                  onClick={() => handleUpload("image3", item.id)}
-                  className="product-card-change"
-                >
-                  写真をアップロード
-                </a>
-              </div>
+              ))}
             </div>
+
             <div className="product-card-details">
               <textarea
-                name=""
                 id={`description-${item.id}`}
                 defaultValue={item.description}
               ></textarea>
               <a
                 className="product-card-change"
-                onClick={() => {
-                  handleUpdate("description", item.id);
-                }}
+                onClick={() => handleUpdate("description", item.id)}
               >
                 商品説明を変更
               </a>
+              {item.errors.description && (
+                <p className="error-text">{item.errors.description}</p>
+              )}
             </div>
           </div>
         ))}

@@ -8,6 +8,9 @@ import Sitemap from "@/components/Sitemap";
 // import Detail from '../components/Detail';
 import axios from "axios";
 import { useRouter } from "next/navigation";
+import Spinner from "@/components/Spinner";
+import ErrorState from "@/components/ErrorState";
+import EmptyState from "@/components/EmptyState";
 
 const baseurl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -16,38 +19,31 @@ function ProductDetail({ params }) {
   const router = useRouter();
   const { user_id, product_id } = params;
   const [coupon, setCoupon] = useState("");
-  const [price_sell, setPrice] = useState("");
-  const [price_id, setPriceId] = useState("");
-  const [description, setDescription] = useState("");
-  const [title, setTitle] = useState("");
-  const [image, setImage] = useState("");
-  const [image1, setImage1] = useState("");
-  const [image2, setImage2] = useState("");
-  const [image3, setImage3] = useState("");
   const [percent, setPercent] = useState(0);
   const [subtitile, setSubTitle] = useState("");
   const [count, setCount] = useState(10);
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
   useEffect(() => {
+    if (!product_id) return;
     getProductData();
-  }, []);
-  const getProductData = () => {
-    let config = {
-      method: "get",
-      url: `${baseurl}/api/product/${product_id}`,
-    };
-    axios(config)
-      .then(async (response) => {
-        setPrice(response.data.price_sell);
-        setPriceId(response.data.price_id);
-        setDescription(response.data.description);
-        setTitle(response.data.title);
-        setImage(response.data.image);
-        setImage1(response.data.image1);
-        setImage2(response.data.image2);
-        setImage3(response.data.image3);
-        setSubTitle(response.data.package);
-      })
-      .catch((err) => {});
+  }, [product_id]);
+
+  const getProductData = async () => {
+    try {
+      setLoading(true);
+      setError(false);
+
+      const { data } = await axios.get(`${baseurl}/api/product/${product_id}`);
+
+      setProduct(data);
+    } catch (err) {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = () => {
@@ -59,18 +55,82 @@ function ProductDetail({ params }) {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+
+        <main className="flex-grow flex items-center justify-center">
+          <Spinner />
+        </main>
+
+        <Footer />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+
+        <main className="flex-grow flex items-center justify-center">
+          <ErrorState />
+        </main>
+
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+
+        <main className="flex-grow flex items-center justify-center">
+          <EmptyState
+            title="Product not found"
+            description="This product does not exist or was removed."
+          />
+        </main>
+
+        <Footer />
+      </div>
+    );
+  }
+
+  const {
+    title,
+    description,
+    image,
+    image1,
+    image2,
+    image3,
+    price_sell,
+    price_id,
+    package: subtitle,
+  } = product;
+
   return (
     <>
       <Header />
       <div className="product">
         <section className="top pc">
           <div className="top-img">
-            <Image
-              width={100}
-              height={100} src="/assets/images/top-img.png" alt="" />
-            <Image
-              width={100}
-              height={100} src="/assets/images/top-img02.png" className="sp" alt="" />
+            <img
+              src="/assets/images/top-img.png"
+              width="100"
+              height="100"
+              alt=""
+            />
+            <img
+              src="/assets/images/top-img02.png"
+              width="100"
+              height="100"
+              className="sp"
+              alt=""
+            />
           </div>
           <img src="/assets/images/logo.svg" alt="" />
           <p className="top-text1">

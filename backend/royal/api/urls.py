@@ -1,6 +1,8 @@
 from . import update
 from django.urls import path
-from royal.api.views import *
+
+from .views import *
+
 urlpatterns = [
     path('login', UserLoginView.as_view()),
     path('admin/login', AdminLoginView.as_view()),
@@ -24,7 +26,7 @@ urlpatterns = [
     path('create-payment-intent', CreatePaymentIntentView.as_view()),
     path('sold', CompletePayment.as_view()),
     path('webhook', StripeWebHookView.as_view()),
-    
+    path("healthz", HealthzView.as_view(), name="healthz"),
 ]
 
 update.start()

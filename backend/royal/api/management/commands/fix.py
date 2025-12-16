@@ -18,13 +18,15 @@ import json
 import base64
 import time
 
+from royal.api.models import User
+
 
 class Command(BaseCommand):
     help = "Closes the specified poll for voting"
 
 
     def handle(self, *args, **options):
-        user = User.objects.get(username="test")
+        user = User.objects.get(email="chaalia@gmail.com")
         sleep_time = 10
         db_amznurl_array = [f"https://www.amazon.co.jp/dp/B001GHIPDA?language=ja_JP"]
         amzn_price_request_array = [

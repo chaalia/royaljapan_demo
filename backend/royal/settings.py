@@ -54,8 +54,8 @@ INSTALLED_APPS = [
     'royal.api',
 ]
 
-STRIPE_PUBLIC_KEY = 'Your Stripe Public Key'
-STRIPE_SECRET_KEY = 'Your Stripe Secret Key'
+STRIPE_PUBLIC_KEY = 'secret key'
+STRIPE_SECRET_KEY = 'secret key'
 
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'rest_framework.schemas.coreapi.AutoSchema',

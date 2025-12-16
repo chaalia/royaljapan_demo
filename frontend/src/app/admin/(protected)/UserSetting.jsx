@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 // import { useParams } from 'react-router-dom';
 import axios from "axios";
 import { useParams } from "next/navigation";
-const baseurl = process.env.REACT_APP_API_BASE_URL;
+const baseurl = "http://localhost:8000";
 
 function UserSetting() {
   const { id } = useParams();

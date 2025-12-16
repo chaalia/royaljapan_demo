@@ -17,41 +17,42 @@ function Register() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    setError(false);
+    setErrorMsg("");
+
+    // Frontend validation
     if (password == "" || email == "" || name == "") {
       setError(true);
       setErrorMsg("ユーザー名とメールアドレスは必須です。");
-    } else {
-      let data = JSON.stringify({
-        name: name,
-        email: email,
-        password: password,
-      });
-      let config = {
-        method: "post",
-        url: `${baseurl}/api/register`,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        data: data,
-      };
-      axios(config)
-        .then((response) => {
-          window.location.assign("/login?ref=register");
-        })
-        .catch((error) => {
-          if (error.response) {
-            if (error.response.data) {
-              var errordata = error.response.data;
-              if (errordata.email) {
-                setError(true);
-                setErrorMsg(
-                  "この電子メール アドレスを持つユーザーは既に存在します。",
-                );
-              }
-            }
-          }
-        });
+      return;
     }
+
+    let data = JSON.stringify({ name, email, password });
+    axios
+      .post(`${baseurl}/api/register`, data, {
+        headers: { "Content-Type": "application/json" },
+      })
+      .then(() => {
+        window.location.assign("/login?ref=register");
+      })
+      .catch((err) => {
+        if (!err.response) {
+          setError(true);
+          setErrorMsg("Network error. Please try again.");
+          return;
+        }
+
+        const errData = err.response.data;
+
+        if (errData?.type === "already") {
+          setErrorMsg("This user is already registered.");
+        } else {
+          setErrorMsg(
+            "この電子メール アドレスを持つユーザーは既に存在します。"
+          );
+        }
+        setError(true);
+      });
   };
 
   return (
